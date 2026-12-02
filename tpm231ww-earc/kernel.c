@@ -13,6 +13,7 @@ struct file;
 struct kiocb;
 struct iov_iter;
 struct task_struct;
+struct sched_param { int sched_priority; };
 
 extern int _printk(const char *, ...);
 extern void *__ioremap(u64, u64, u64);
@@ -29,6 +30,7 @@ extern int wake_up_process(struct task_struct *);
 extern int kthread_should_stop(void);
 extern int kthread_stop(struct task_struct *);
 extern void sched_set_fifo_low(struct task_struct *);
+extern int sched_setscheduler_nocheck(struct task_struct *, int, const struct sched_param *);
 
 #define LOG "\0016philips_earc_mat: "
 #define SLOT_BYTES 0xf000U
@@ -37,6 +39,9 @@ extern void sched_set_fifo_low(struct task_struct *);
 #define QUEUE_SLOTS 8U
 #define MARKER 0x5a17b04dU
 #define REPLACE_WINDOW_NS 700000L
+#define WORKER_CPU 3U
+#define SCHED_FIFO 1
+#define WORKER_PRIORITY 60
 #define IDLE_TASK 0x402U
 #define FMODE_WRITE 2U
 #define FMODE_STREAM 0x00200000U
@@ -159,9 +164,6 @@ static s64 await_slot(u32 slot, s64 previous, s64 *replace_before)
 static int pump(void *unused)
 {
     (void)unused;
-    struct task_struct *self;
-    __asm__ volatile("mrs %0, sp_el0" : "=r"(self));
-    sched_set_fifo_low(self);
     s64 last = 0;
     u32 slot = 1;
     while (!kthread_should_stop()) {
@@ -185,7 +187,11 @@ static int pump(void *unused)
         }
         s64 replace_before = 0;
         last = await_slot(slot, last, &replace_before);
-        if (!last || !selected() || kthread_should_stop()) {
+        if (kthread_should_stop()) {
+            cancel_marker(slot);
+            break;
+        }
+        if (!last || !selected()) {
             cancel_marker(slot);
             __atomic_add_fetch(&relocks, 1, __ATOMIC_RELAXED);
             last = 0;
@@ -234,7 +240,13 @@ static int dev_open(struct inode *unused, struct file *file)
         return (int)(long)task;
     }
     pump_task = task;
-    kthread_bind(task, 2);
+    kthread_bind(task, WORKER_CPU);
+    const struct sched_param priority = { .sched_priority = WORKER_PRIORITY };
+    int result = sched_setscheduler_nocheck(task, SCHED_FIFO, &priority);
+    if (result) {
+        _printk(LOG "worker priority setup failed: %d\n", result);
+        sched_set_fifo_low(task);
+    }
     *(void **)((u8 *)file + 0xd8) = (void *)1;
     wake_up_process(task);
     return 0;

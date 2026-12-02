@@ -14,6 +14,7 @@
     { 0x4bcc9336UL, "module_layout" },
     { 0x7f46c650UL, "mtk_offload_read_reg_byte" },
     { 0xef5c427fUL, "sched_set_fifo_low" },
+    { 0xb1029596UL, "sched_setscheduler_nocheck" },
     { 0x619cb7ddUL, "simple_read_from_buffer" },
     { 0xc3055d20UL, "usleep_range_state" },
     { 0xf9153c01UL, "wake_up_process" },
