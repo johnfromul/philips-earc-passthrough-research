@@ -2,6 +2,10 @@
 
 This project routes Dolby TrueHD, including TrueHD with Atmos metadata, from internal Android TV applications to an eARC receiver on Philips TPM231WW televisions. The implementation was tested on a **Philips OLED909 with firmware 214** (`TPM231WW_R.201.100.228.214`), a **Denon AVC-X4700H**, and **Magisk 31.1**. Other models and firmware revisions require their own hardware and ABI validation.
 
+## Native DTS-HD Master Audio passthrough
+
+Philips firmware `TPM231WW_R.201.100.228.214` already supports **DTS-HD Master Audio passthrough over HDMI eARC** on the OLED909. I verified the English DTS-HD MA 7.1 track from *Ad Astra* in both **Kodi** and **Philips Media over DLNA**. The Denon AVC-X4700H reported `DTS-HD MSTR` as its input signal in both tests. The Philips eARC Magisk module was disabled and the stock Philips audio HAL was verified. The separate AR/MKV module remained enabled.
+
 ## Playback path
 
 ```text
